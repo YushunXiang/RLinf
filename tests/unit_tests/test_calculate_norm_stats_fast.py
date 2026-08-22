@@ -17,18 +17,20 @@ from __future__ import annotations
 import dataclasses
 
 import numpy as np
-import openpi.shared.normalize as normalize
-import openpi.transforms as transforms
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from openpi.training.config import DataConfig
 
-from rlinf.models.embodiment.openpi.dataconfig import get_openpi_config
-from toolkits.lerobot.calculate_norm_stats_fast import (
+normalize = pytest.importorskip("openpi.shared.normalize")
+transforms = pytest.importorskip("openpi.transforms")
+DataConfig = pytest.importorskip("openpi.training.config").DataConfig
+
+from rlinf.models.embodiment.openpi.dataconfig import get_openpi_config  # noqa: E402
+from toolkits.lerobot.calculate_norm_stats_fast import (  # noqa: E402
     ProjectedData,
     ProjectedLeRobotSamples,
     _load_task_mapping,
+    _resolve_output_path,
     _sort_and_validate_columns,
     action_query_indices,
     compute_norm_stats,
@@ -383,3 +385,8 @@ def test_atomic_output_does_not_overwrite_by_default(tmp_path) -> None:
     write_norm_stats_atomic(fast_path, second, overwrite=True)
     assert normalize.deserialize_json(fast_path.read_text())["state"].mean == [5.0]
     assert not list(tmp_path.glob("*.tmp"))
+
+
+def test_default_output_is_separate_from_official_stats(tmp_path) -> None:
+    assert _resolve_output_path(tmp_path, None) == tmp_path / "norm_stats_fast.json"
+    assert _resolve_output_path(tmp_path, None) != tmp_path / "norm_stats.json"

@@ -21,6 +21,7 @@ import pyarrow.parquet as pq
 import pytest
 from lerobot.datasets.lerobot_dataset import LeRobotDatasetMetadata
 
+import toolkits.lerobot.convert_v21_to_v30_hardlinks as converter
 from toolkits.lerobot.convert_v21_to_v30_hardlinks import (
     convert_v21_to_v30_hardlinks,
 )
@@ -138,3 +139,22 @@ def test_conversion_refuses_to_overwrite_output(tmp_path: Path) -> None:
 
     with pytest.raises(FileExistsError, match="Refusing to overwrite"):
         convert_v21_to_v30_hardlinks(source, output)
+
+
+def test_validation_failure_does_not_publish_output(
+    tmp_path: Path, monkeypatch
+) -> None:
+    source = tmp_path / "source"
+    output = tmp_path / "output"
+    _make_v21_dataset(source)
+
+    def fail_validation(*_args, **_kwargs) -> None:
+        raise ValueError("invalid converted dataset")
+
+    monkeypatch.setattr(converter, "_validate_output", fail_validation)
+
+    with pytest.raises(ValueError, match="invalid converted dataset"):
+        convert_v21_to_v30_hardlinks(source, output)
+
+    assert not output.exists()
+    assert not list(tmp_path.glob(".output.tmp-*"))

@@ -302,8 +302,8 @@ def convert_v21_to_v30_hardlinks(source_dir: Path, output_dir: Path) -> None:
         )
         write_episodes(episode_dataset, temporary_dir)
         write_stats(aggregate_stats(list(episode_stats.values())), temporary_dir)
+        _validate_output(source_dir, temporary_dir, episodes)
         temporary_dir.rename(output_dir)
-        _validate_output(source_dir, output_dir, episodes)
     except Exception:
         if temporary_dir.exists():
             shutil.rmtree(temporary_dir)

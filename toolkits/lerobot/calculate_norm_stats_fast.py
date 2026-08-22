@@ -570,6 +570,14 @@ def _check_output_available(output_path: Path, overwrite: bool) -> None:
         )
 
 
+def _resolve_output_path(dataset_root: Path, output_path: Path | None) -> Path:
+    """Resolve the requested output without replacing official statistics."""
+
+    if output_path is None:
+        return dataset_root / "norm_stats_fast.json"
+    return output_path.expanduser().resolve()
+
+
 def write_norm_stats_atomic(
     output_path: Path,
     norm_stats: dict[str, normalize.NormStats],
@@ -624,11 +632,7 @@ def main(
     dataset_root = resolve_lerobot_dataset_root(repo_id)
     context = _context(config_name, repo_id, dataset_root)
     info = _load_info(dataset_root, context=context)
-    target = (
-        output_path.expanduser().resolve()
-        if output_path is not None
-        else dataset_root / "norm_stats.json"
-    )
+    target = _resolve_output_path(dataset_root, output_path)
     _check_output_available(target, overwrite)
 
     config = get_openpi_config(config_name, repo_id=repo_id)

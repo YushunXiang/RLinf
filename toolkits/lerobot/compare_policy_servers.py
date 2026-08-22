@@ -795,8 +795,9 @@ def _action_1_to_10_summary(paired: Sequence[PairedResult]) -> dict[str, Any]:
         "p95_abs": float(np.percentile(absolute, 95)),
         "max_abs": float(absolute.max()),
     }
+    openpi_mae = output["openpi"]["mae"]
     output["rlinf_to_openpi_mae_ratio"] = (
-        output["rlinf"]["mae"] / output["openpi"]["mae"]
+        None if openpi_mae == 0.0 else output["rlinf"]["mae"] / openpi_mae
     )
     return output
 
@@ -963,13 +964,22 @@ def _write_report(output_dir: Path, summary: dict[str, Any]) -> None:
             f"{values['worst_joint']} ({values['worst_joint_mae']:.6g}) |"
         )
     displacement = endpoint_jump["paired_displacement_difference"]
-    relative_change = (endpoint_jump["rlinf_to_openpi_mae_ratio"] - 1.0) * 100.0
+    jump_ratio = endpoint_jump["rlinf_to_openpi_mae_ratio"]
+    if jump_ratio is None:
+        relative_comparison = (
+            "OpenPI's mean absolute jump is zero, so the relative "
+            "RLinf-to-OpenPI change is undefined. "
+        )
+    else:
+        relative_change = (jump_ratio - 1.0) * 100.0
+        relative_comparison = (
+            f"RLinf's mean absolute jump is {abs(relative_change):.2f}% "
+            f"{'higher' if relative_change >= 0 else 'lower'} than OpenPI's. "
+        )
     lines.extend(
         [
             "",
-            f"RLinf's mean absolute jump is {abs(relative_change):.2f}% "
-            f"{'higher' if relative_change >= 0 else 'lower'} than OpenPI's. "
-            "The paired action-displacement vectors differ by "
+            relative_comparison + "The paired action-displacement vectors differ by "
             f"MAE {displacement['mae']:.6g}, RMSE {displacement['rmse']:.6g}, "
             f"P95 {displacement['p95_abs']:.6g}, and maximum "
             f"{displacement['max_abs']:.6g}; similar aggregate jump magnitudes do "

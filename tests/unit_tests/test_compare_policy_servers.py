@@ -19,6 +19,7 @@ import json
 import threading
 import time
 from contextlib import contextmanager
+from types import SimpleNamespace
 
 import numpy as np
 import pyarrow as pa
@@ -30,6 +31,7 @@ from websockets.sync.server import serve
 
 from toolkits.lerobot.compare_policy_servers import (
     PolicyServerClient,
+    _action_1_to_10_summary,
     action_1_to_10_jump_metrics,
     chunk_jitter_metrics,
     common_prefix_metrics,
@@ -191,6 +193,25 @@ def test_metric_functions_known_arrays() -> None:
         [np.asarray([[0.0], [2.0]]), np.asarray([[5.0], [7.0]])]
     )
     assert boundaries == {"boundary_jump_mae": 3.0, "boundary_jump_max": 3.0}
+
+
+def test_action_jump_summary_handles_zero_reference_displacement() -> None:
+    openpi_actions = np.ones((10, 2), dtype=np.float32)
+    rlinf_actions = np.arange(10, dtype=np.float32)[:, None].repeat(2, axis=1)
+    paired = [
+        SimpleNamespace(
+            prompt="test",
+            episode_id=0,
+            frame_index=0,
+            openpi=SimpleNamespace(actions=openpi_actions),
+            rlinf=SimpleNamespace(actions=rlinf_actions),
+        )
+    ]
+
+    summary = _action_1_to_10_summary(paired)
+
+    assert summary["openpi"]["mae"] == 0.0
+    assert summary["rlinf_to_openpi_mae_ratio"] is None
 
 
 @contextmanager
