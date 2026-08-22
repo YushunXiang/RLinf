@@ -16,6 +16,8 @@
 
 import dataclasses
 import importlib
+import sys
+import types
 
 from omegaconf import OmegaConf
 
@@ -46,23 +48,45 @@ def test_openpi_rlinf_data_loader_uses_configured_action_horizon(monkeypatch) ->
     adapter = importlib.import_module(
         "rlinf.data.datasets.openpi_rlinf.official_sft_data_loader"
     )
-    dataconfig = importlib.import_module("rlinf.models.embodiment.openpi.dataconfig")
-    openpi_data_loader = importlib.import_module("openpi.training.data_loader")
     official_config = _OpenPiTrainConfig()
     captured = {}
+
+    dataconfig = types.ModuleType("rlinf.models.embodiment.openpi.dataconfig")
+    openpi = types.ModuleType("openpi")
+    openpi.__path__ = []
+    openpi_training = types.ModuleType("openpi.training")
+    openpi_training.__path__ = []
+    openpi_data_loader = types.ModuleType("openpi.training.data_loader")
+
+    openpi.training = openpi_training
+    openpi_training.data_loader = openpi_data_loader
+    monkeypatch.setitem(sys.modules, "openpi", openpi)
+    monkeypatch.setitem(sys.modules, "openpi.training", openpi_training)
+    monkeypatch.setitem(sys.modules, "openpi.training.data_loader", openpi_data_loader)
+    monkeypatch.setitem(
+        sys.modules,
+        "rlinf.models.embodiment.openpi.dataconfig",
+        dataconfig,
+    )
 
     monkeypatch.setattr(adapter, "resolve_lerobot_repo_id", lambda _: "test/repo")
     monkeypatch.setattr(
         dataconfig,
         "get_openpi_config",
         lambda *args, **kwargs: official_config,
+        raising=False,
     )
 
     def _create_data_loader(config, **kwargs):
         captured["config"] = config
         return _DataLoader(config)
 
-    monkeypatch.setattr(openpi_data_loader, "create_data_loader", _create_data_loader)
+    monkeypatch.setattr(
+        openpi_data_loader,
+        "create_data_loader",
+        _create_data_loader,
+        raising=False,
+    )
     cfg = OmegaConf.create(
         {
             "data": {"num_workers": 4},
