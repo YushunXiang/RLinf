@@ -571,10 +571,10 @@ def _check_output_available(output_path: Path, overwrite: bool) -> None:
 
 
 def _resolve_output_path(dataset_root: Path, output_path: Path | None) -> Path:
-    """Resolve the requested output without replacing official statistics."""
+    """Resolve the requested normalization-statistics output path."""
 
     if output_path is None:
-        return dataset_root / "norm_stats_fast.json"
+        return dataset_root / "norm_stats.json"
     return output_path.expanduser().resolve()
 
 

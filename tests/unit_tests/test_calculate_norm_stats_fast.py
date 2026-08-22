@@ -360,10 +360,10 @@ def test_aloha_fast_sample_matches_reference_transform_pipeline() -> None:
     np.testing.assert_array_equal(fast["actions"], reference["actions"])
 
 
-def test_atomic_output_does_not_overwrite_by_default(tmp_path) -> None:
+def test_atomic_output_respects_custom_path_and_overwrite(tmp_path) -> None:
     official_path = tmp_path / "norm_stats.json"
     official_path.write_text("official")
-    fast_path = tmp_path / "norm_stats_fast.json"
+    custom_path = tmp_path / "custom_stats.json"
     first = {
         "state": normalize.NormStats(
             mean=np.asarray([1.0]),
@@ -372,12 +372,12 @@ def test_atomic_output_does_not_overwrite_by_default(tmp_path) -> None:
             q99=np.asarray([3.0]),
         )
     }
-    write_norm_stats_atomic(fast_path, first, overwrite=False)
+    write_norm_stats_atomic(custom_path, first, overwrite=False)
 
     assert official_path.read_text() == "official"
-    assert normalize.deserialize_json(fast_path.read_text())["state"].mean == [1.0]
+    assert normalize.deserialize_json(custom_path.read_text())["state"].mean == [1.0]
     with pytest.raises(FileExistsError, match="Pass --overwrite"):
-        write_norm_stats_atomic(fast_path, first, overwrite=False)
+        write_norm_stats_atomic(custom_path, first, overwrite=False)
 
     second = {
         "state": normalize.NormStats(
@@ -387,11 +387,10 @@ def test_atomic_output_does_not_overwrite_by_default(tmp_path) -> None:
             q99=np.asarray([6.0]),
         )
     }
-    write_norm_stats_atomic(fast_path, second, overwrite=True)
-    assert normalize.deserialize_json(fast_path.read_text())["state"].mean == [5.0]
+    write_norm_stats_atomic(custom_path, second, overwrite=True)
+    assert normalize.deserialize_json(custom_path.read_text())["state"].mean == [5.0]
     assert not list(tmp_path.glob("*.tmp"))
 
 
-def test_default_output_is_separate_from_official_stats(tmp_path) -> None:
-    assert _resolve_output_path(tmp_path, None) == tmp_path / "norm_stats_fast.json"
-    assert _resolve_output_path(tmp_path, None) != tmp_path / "norm_stats.json"
+def test_default_output_uses_official_stats_name(tmp_path) -> None:
+    assert _resolve_output_path(tmp_path, None) == tmp_path / "norm_stats.json"

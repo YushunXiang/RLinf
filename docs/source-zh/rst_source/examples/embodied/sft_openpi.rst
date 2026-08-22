@@ -139,14 +139,12 @@ RLinf 提供了 ``toolkits/lerobot/calculate_norm_stats_fast.py``，无需读取
    - ``--repo-id`` 可以是本地数据集路径，也可以是 LeRobot 的 Hugging Face repo id。
    - 可选：通过 ``HF_LEROBOT_HOME`` 修改 repo id 的缓存父目录（默认：``~/.cache/huggingface/lerobot``）。
    - ``config_name`` 必须与训练时使用的自定义 OpenPI dataconfig 一致。
-   - 默认输出为 ``<resolved_dataset_root>/norm_stats_fast.json``。除非显式设置
+   - 默认输出为 ``<resolved_dataset_root>/norm_stats.json``。除非显式设置
      ``--overwrite``，否则脚本不会覆盖已有文件。
    - 使用 ``--output-path /path/to/name.json`` 可以指定其他输出文件。
 
-OpenPI 默认自动加载名为 ``norm_stats.json`` 的文件。验证快速计算结果后，可在训练
-配置中将 ``norm_stats_path`` 指向新文件，或显式将其提升为 ``norm_stats.json``。
-快速脚本不会自动替换正式文件。如果自定义 data transform 通过真实图像像素计算
-``state`` 或 ``actions``，请改用参考实现
+OpenPI 会自动加载生成的 ``norm_stats.json``。如果自定义 data transform 通过真实
+图像像素计算 ``state`` 或 ``actions``，请改用参考实现
 ``toolkits/lerobot/calculate_norm_stats.py``。
 
 另一个有助于稳定训练的实用建议是，手动检查归一化统计中是否存在非常小的标准差，
