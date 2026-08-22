@@ -12,6 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -19,12 +20,19 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from lerobot.datasets.lerobot_dataset import LeRobotDatasetMetadata
 
-import toolkits.lerobot.convert_v21_to_v30_hardlinks as converter
-from toolkits.lerobot.convert_v21_to_v30_hardlinks import (
-    convert_v21_to_v30_hardlinks,
+_LEROBOT_AVAILABLE = importlib.util.find_spec("lerobot") is not None
+pytestmark = pytest.mark.skipif(
+    not _LEROBOT_AVAILABLE, reason="LeRobot is not installed"
 )
+
+if _LEROBOT_AVAILABLE:
+    from lerobot.datasets.lerobot_dataset import LeRobotDatasetMetadata
+
+    import toolkits.lerobot.convert_v21_to_v30_hardlinks as converter
+    from toolkits.lerobot.convert_v21_to_v30_hardlinks import (
+        convert_v21_to_v30_hardlinks,
+    )
 
 
 def _write_jsonl(path: Path, records: list[dict]) -> None:

@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import io
 import json
 import threading
@@ -25,9 +26,7 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
-from openpi_client import msgpack_numpy
 from PIL import Image
-from websockets.sync.server import serve
 
 from toolkits.lerobot.compare_policy_servers import (
     PolicyServerClient,
@@ -46,6 +45,26 @@ from toolkits.lerobot.compare_policy_servers import (
     select_episodes,
     uniform_frame_indices,
 )
+
+
+def _module_available(name: str) -> bool:
+    try:
+        return importlib.util.find_spec(name) is not None
+    except ModuleNotFoundError:
+        return False
+
+
+_PROTOCOL_DEPS_AVAILABLE = _module_available("openpi_client") and _module_available(
+    "websockets.sync.server"
+)
+requires_protocol_deps = pytest.mark.skipif(
+    not _PROTOCOL_DEPS_AVAILABLE,
+    reason="OpenPI client protocol dependencies are not installed",
+)
+
+if _PROTOCOL_DEPS_AVAILABLE:
+    from openpi_client import msgpack_numpy
+    from websockets.sync.server import serve
 
 
 def _image_bytes(value: int) -> bytes:
@@ -252,6 +271,7 @@ def _protocol_handler(
     )
 
 
+@requires_protocol_deps
 def test_policy_client_handshake_request_and_different_horizon() -> None:
     seen: list[dict] = []
 
@@ -282,6 +302,7 @@ def test_policy_client_handshake_request_and_different_horizon() -> None:
     ("response_kind", "match"),
     [("text", "text error"), ("nonfinite", "non-finite")],
 )
+@requires_protocol_deps
 def test_policy_client_reports_server_errors(response_kind, match) -> None:
     def handler(websocket):
         _protocol_handler(websocket, response_kind=response_kind)
@@ -292,6 +313,7 @@ def test_policy_client_reports_server_errors(response_kind, match) -> None:
                 client.infer({"state": np.zeros(14)})
 
 
+@requires_protocol_deps
 def test_policy_client_timeout() -> None:
     def handler(websocket):
         _protocol_handler(websocket, delay=0.2)
@@ -302,6 +324,7 @@ def test_policy_client_timeout() -> None:
                 client.infer({"state": np.zeros(14)})
 
 
+@requires_protocol_deps
 def test_policy_client_reports_connection_close() -> None:
     def handler(websocket):
         websocket.send(msgpack_numpy.packb({"model": "fake"}))
