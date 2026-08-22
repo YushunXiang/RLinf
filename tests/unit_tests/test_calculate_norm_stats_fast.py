@@ -15,30 +15,35 @@
 from __future__ import annotations
 
 import dataclasses
+import importlib.util
 
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-normalize = pytest.importorskip("openpi.shared.normalize")
-transforms = pytest.importorskip("openpi.transforms")
-DataConfig = pytest.importorskip("openpi.training.config").DataConfig
+_OPENPI_AVAILABLE = importlib.util.find_spec("openpi") is not None
+pytestmark = pytest.mark.skipif(not _OPENPI_AVAILABLE, reason="OpenPI is not installed")
 
-from rlinf.models.embodiment.openpi.dataconfig import get_openpi_config  # noqa: E402
-from toolkits.lerobot.calculate_norm_stats_fast import (  # noqa: E402
-    ProjectedData,
-    ProjectedLeRobotSamples,
-    _load_task_mapping,
-    _resolve_output_path,
-    _sort_and_validate_columns,
-    action_query_indices,
-    compute_norm_stats,
-    episode_end_indices,
-    load_projected_data,
-    projection_columns,
-    write_norm_stats_atomic,
-)
+if _OPENPI_AVAILABLE:
+    import openpi.shared.normalize as normalize
+    import openpi.transforms as transforms
+    from openpi.training.config import DataConfig
+
+    from rlinf.models.embodiment.openpi.dataconfig import get_openpi_config
+    from toolkits.lerobot.calculate_norm_stats_fast import (
+        ProjectedData,
+        ProjectedLeRobotSamples,
+        _load_task_mapping,
+        _resolve_output_path,
+        _sort_and_validate_columns,
+        action_query_indices,
+        compute_norm_stats,
+        episode_end_indices,
+        load_projected_data,
+        projection_columns,
+        write_norm_stats_atomic,
+    )
 
 
 @dataclasses.dataclass(frozen=True)
